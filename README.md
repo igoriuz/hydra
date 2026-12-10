@@ -26,7 +26,7 @@ Hydra tames the beast. Describe what changes at up to four breakpoints and let i
 - **Responsive widgets** - swap entire widgets per breakpoint
 - **Animated transitions** - widgets fade, scale or slide in and out instead of jumping
 - **Responsive values** - adapt padding, font sizes, colors or any type `T`
-- **Adaptive navigation** - a bottom bar on phones, a side navigation on larger screens, sliding between them without squeezing the content
+- **Adaptive navigation** - a bottom bar on phones, a side navigation on larger screens, sliding between them without squeezing the content sideways
 - **Building blocks** - visibility, grid and builder widgets for the common cases
 - **Configure once** - one `HydraScope` instead of a `behaviour` on every widget
 - **Container queries** - `HydraLayoutScope` adapts to a panel or dialog instead of the screen
@@ -240,7 +240,9 @@ HydraNavigationLayout(
 )
 ```
 
-When the breakpoint changes, the navigations slide in and out at their edges and the body keeps its state. While the side navigation leaves, the body already has its final width and follows the navigation out - it is not squeezed into the space that is left for a moment, which is what makes resizing from desktop to phone width jump in most adaptive layouts. `duration` and `curve` set the motion.
+When the breakpoint changes, the navigations slide in and out at their edges and the body keeps its state. While the side navigation leaves, the body already has its final width and follows the navigation out - it is not squeezed into the space that is left for a moment, which is what makes resizing from desktop to phone width jump in most adaptive layouts. If the breakpoint flips back mid-way, a navigation turns around where it is. `duration`, `curve`, `reverseDuration` and `reverseCurve` set the motion.
+
+It needs a bounded size, like the body of a `Scaffold`.
 
 If you used `flutter_adaptive_scaffold`, which is discontinued, this covers its navigation part.
 

@@ -99,6 +99,7 @@ class _Layout extends StatelessWidget {
     // slide in and out, and the content is never squeezed while they do.
     return const HydraNavigationLayout(
       duration: _motion,
+      curve: Curves.easeInOutCubic,
       side: _SideNavigation(),
       bottom: _BottomNavigation(),
       body: Column(

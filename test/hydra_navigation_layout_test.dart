@@ -282,5 +282,159 @@ void main() {
       await _pumpAt(tester, 400, host(400));
       expect(tester.getSize(find.byKey(_bottom)), const Size(400, 60));
     });
+
+    testWidgets('turns a navigation around when the breakpoint flips back', (
+      tester,
+    ) async {
+      final sideKey = GlobalKey();
+      Widget host(double width) {
+        return MediaQuery(
+          data: MediaQueryData(size: Size(width, _height)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: HydraNavigationLayout(
+              duration: const Duration(milliseconds: 100),
+              curve: Curves.linear,
+              side: SizedBox(key: sideKey, width: 80),
+              body: const SizedBox.expand(key: _body),
+            ),
+          ),
+        );
+      }
+
+      await _pumpAt(tester, 1000, host(1000));
+      await tester.pumpWidget(host(400));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.getRect(find.byKey(_body)).left, closeTo(40, 1));
+
+      // Back to the side navigation while it is halfway out: one instance,
+      // and it comes back from where it is instead of leaving first.
+      await tester.pumpWidget(host(1000));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(sideKey), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(tester.getRect(find.byKey(_body)).left, closeTo(56, 1));
+
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(_body)).left, 80);
+    });
+
+    testWidgets('slides out with the reverse duration and curve', (
+      tester,
+    ) async {
+      Widget host(double width) {
+        return MediaQuery(
+          data: MediaQueryData(size: Size(width, _height)),
+          child: const Directionality(
+            textDirection: TextDirection.ltr,
+            child: HydraNavigationLayout(
+              duration: Duration(milliseconds: 400),
+              reverseDuration: Duration(milliseconds: 100),
+              reverseCurve: Curves.linear,
+              side: SizedBox(key: _side, width: 80),
+              body: SizedBox.expand(key: _body),
+            ),
+          ),
+        );
+      }
+
+      await _pumpAt(tester, 1000, host(1000));
+      await tester.pumpWidget(host(400));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.getRect(find.byKey(_body)).left, closeTo(40, 1));
+
+      await tester.pump(const Duration(milliseconds: 51));
+      expect(find.byKey(_side), findsNothing);
+    });
+
+    testWidgets('takes new durations and curves', (tester) async {
+      Widget host(double width, Duration duration) {
+        return MediaQuery(
+          data: MediaQueryData(size: Size(width, _height)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: HydraNavigationLayout(
+              duration: duration,
+              curve: Curves.linear,
+              side: const SizedBox(key: _side, width: 80),
+              body: const SizedBox.expand(key: _body),
+            ),
+          ),
+        );
+      }
+
+      await _pumpAt(tester, 400, host(400, const Duration(seconds: 1)));
+      await tester.pumpWidget(host(1000, const Duration(milliseconds: 100)));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(tester.getRect(find.byKey(_body)).left, closeTo(40, 1));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('follows a new sideFrom', (tester) async {
+      await _pumpAt(tester, 700, _host(700));
+      expect(find.byKey(_side), findsNothing);
+
+      await tester.pumpWidget(_host(700, sideFrom: Breakpoint.small));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(_side), findsOneWidget);
+      expect(find.byKey(_bottom), findsNothing);
+    });
+
+    testWidgets('rebuilds per breakpoint below a HydraScope', (tester) async {
+      var builds = 0;
+      final side = Builder(
+        builder: (context) {
+          builds++;
+          return const SizedBox(width: 80);
+        },
+      );
+      Widget host(double width) {
+        return MediaQuery(
+          data: MediaQueryData(size: Size(width, _height)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: HydraScope(
+              behaviour: const HydraBehaviour(),
+              child: HydraNavigationLayout(
+                side: side,
+                body: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(host(1000));
+      await tester.pumpWidget(host(1010));
+      await tester.pumpWidget(host(1020));
+
+      expect(builds, 1);
+    });
+
+    testWidgets('explains that it needs a bounded size', (tester) async {
+      final errors = <FlutterErrorDetails>[];
+      final onError = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(size: Size(400, _height)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Column(
+              children: [HydraNavigationLayout(body: SizedBox())],
+            ),
+          ),
+        ),
+      );
+      FlutterError.onError = onError;
+
+      // Follow-up errors of the failed layout come after the explanation.
+      expect(
+        errors.first.exceptionAsString(),
+        contains('HydraNavigationLayout needs a bounded size'),
+      );
+    });
   });
 }

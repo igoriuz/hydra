@@ -1,6 +1,5 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
+import 'package:hydra/src/hydra_slide.dart';
 
 /// The edge of its slot a widget slides in from, see
 /// [HydraTransition.slide].
@@ -176,7 +175,7 @@ class HydraTransition {
 
   static Widget _slideFromStart(Widget child, Animation<double> animation) {
     // Coming in from the start edge, its end side is visible first.
-    return _Slide(
+    return HydraSlide(
       animation: animation,
       axis: Axis.horizontal,
       alignment: AlignmentDirectional.centerEnd,
@@ -185,7 +184,7 @@ class HydraTransition {
   }
 
   static Widget _slideFromEnd(Widget child, Animation<double> animation) {
-    return _Slide(
+    return HydraSlide(
       animation: animation,
       axis: Axis.horizontal,
       alignment: AlignmentDirectional.centerStart,
@@ -194,7 +193,7 @@ class HydraTransition {
   }
 
   static Widget _slideFromTop(Widget child, Animation<double> animation) {
-    return _Slide(
+    return HydraSlide(
       animation: animation,
       axis: Axis.vertical,
       alignment: Alignment.bottomCenter,
@@ -203,46 +202,11 @@ class HydraTransition {
   }
 
   static Widget _slideFromBottom(Widget child, Animation<double> animation) {
-    return _Slide(
+    return HydraSlide(
       animation: animation,
       axis: Axis.vertical,
       alignment: Alignment.topCenter,
       child: child,
-    );
-  }
-}
-
-/// Takes the animation's share of the [child]'s size along [axis] and
-/// shows the part of the child at [alignment], so the child appears to move
-/// in from the opposite edge.
-///
-/// Built from [ClipRect] and [Align] instead of [SizeTransition], whose
-/// alignment parameter changed between Flutter versions Hydra supports.
-class _Slide extends AnimatedWidget {
-  const _Slide({
-    required Animation<double> animation,
-    required this.axis,
-    required this.alignment,
-    required this.child,
-  }) : super(listenable: animation);
-
-  final Axis axis;
-  final AlignmentGeometry alignment;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    // Curves like easeInBack overshoot below zero; a size cannot.
-    final factor = math.max<double>((listenable as Animation<double>).value, 0);
-
-    return ClipRect(
-      child: Align(
-        alignment: alignment,
-        // The other axis keeps the child's size instead of expanding.
-        widthFactor: axis == Axis.horizontal ? factor : 1,
-        heightFactor: axis == Axis.vertical ? factor : 1,
-        child: child,
-      ),
     );
   }
 }
