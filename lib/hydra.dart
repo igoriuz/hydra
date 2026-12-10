@@ -7,6 +7,7 @@ export 'package:hydra/src/hydra_builder.dart';
 export 'package:hydra/src/hydra_context.dart';
 export 'package:hydra/src/hydra_grid.dart';
 export 'package:hydra/src/hydra_head.dart';
+export 'package:hydra/src/hydra_navigation_layout.dart';
 export 'package:hydra/src/hydra_no_value_exception.dart';
 export 'package:hydra/src/hydra_no_widget_exception.dart';
 export 'package:hydra/src/hydra_resolver.dart';

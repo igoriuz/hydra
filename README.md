@@ -26,6 +26,7 @@ Hydra tames the beast. Describe what changes at up to four breakpoints and let i
 - **Responsive widgets** - swap entire widgets per breakpoint
 - **Animated transitions** - widgets fade, scale or slide in and out instead of jumping
 - **Responsive values** - adapt padding, font sizes, colors or any type `T`
+- **Adaptive navigation** - a bottom bar on phones, a side navigation on larger screens, sliding between them without squeezing the content sideways
 - **Building blocks** - visibility, grid and builder widgets for the common cases
 - **Configure once** - one `HydraScope` instead of a `behaviour` on every widget
 - **Container queries** - `HydraLayoutScope` adapts to a panel or dialog instead of the screen
@@ -53,6 +54,7 @@ import 'package:hydra/hydra.dart';
 | build one tree from the breakpoint | [`HydraBuilder` / `Breakpoint.current`](#the-current-breakpoint) |
 | show something only on some screens | [`HydraVisibility`](#visibility) |
 | change the number of grid columns | [`HydraGrid` / `HydraSliverGrid`](#grid) |
+| switch between bottom and side navigation | [`HydraNavigationLayout`](#adaptive-navigation) |
 | set breakpoints once for the whole app | [`HydraScope`](#configure-once-with-hydrascope) |
 | adapt to a panel or dialog, not the screen | [`HydraLayoutScope`](#adapt-to-the-available-space) |
 
@@ -215,6 +217,35 @@ CustomScrollView(
 
 Both have a `.builder` constructor that builds the children on demand.
 
+## Adaptive Navigation
+
+`HydraNavigationLayout` is the frame of an adaptive app: a bottom navigation below `sideFrom` (`medium` by default), a side navigation from there on, and your content next to or above it. It takes any widgets - Material's `NavigationBar` and `NavigationRail`, Cupertino or your own - so Hydra stays free of dependencies:
+
+```dart
+HydraNavigationLayout(
+  bottom: NavigationBar(
+    selectedIndex: index,
+    onDestinationSelected: select,
+    destinations: barDestinations,
+  ),
+  side: HydraBuilder(
+    builder: (context, breakpoint) => NavigationRail(
+      extended: breakpoint == Breakpoint.large,
+      selectedIndex: index,
+      onDestinationSelected: select,
+      destinations: railDestinations,
+    ),
+  ),
+  body: pages[index],
+)
+```
+
+When the breakpoint changes, the navigations slide in and out at their edges and the body keeps its state. While the side navigation leaves, the body already has its final width and follows the navigation out - it is not squeezed into the space that is left for a moment, which is what makes resizing from desktop to phone width jump in most adaptive layouts. If the breakpoint flips back mid-way, a navigation turns around where it is. `duration`, `curve`, `reverseDuration` and `reverseCurve` set the motion.
+
+It needs a bounded size, like the body of a `Scaffold`.
+
+If you used `flutter_adaptive_scaffold`, which is discontinued, this covers its navigation part.
+
 ## Breakpoints
 
 Default breakpoints: **600** (small), **900** (medium), **1200** (large). Everything below 600 is considered `mini`.
@@ -326,7 +357,7 @@ testWidgets('adapts the navigation', variant: breakpoints, (tester) async {
 
 ## Example
 
-The [example app](example) is the one from the animation above: a side navigation that slides in, a bottom bar that slides out, a search field that fades in and cards that glide to their new columns. Run it and resize the window:
+The [example app](example) is the one from the animation above: a `HydraNavigationLayout` whose side navigation slides in and bottom bar slides out, a search field that turns into a button and cards that glide to their new columns. Run it and resize the window:
 
 ```bash
 cd example
