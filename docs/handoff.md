@@ -5,8 +5,9 @@ State as of 2026-12-10. hydra 2.1.0 (tag `v2.1.0`, via the publish workflow) and
 ## Open points
 
 **Igor decides**
-- Next feature, if any (2026-12-10 proposal, ranked): (1) adaptive navigation scaffold (bar / rail / extended rail from breakpoints; Flutter's flutter_adaptive_scaffold is discontinued since 2025-05, so the slot is free), (2) list-detail layout that turns a selected detail into a pushed route on phones and back, (3) `showHydraModal` (bottom sheet on phones, dialog on larger screens), (4) the example's ReflowGrid as `HydraGrid(animate: true)`. Small API gap found on the way: `HydraTransition` has no `reverseDuration`/separate out-curve and no slide preset (the example builds one with a custom builder).
-- Usage is the bigger lever than features (329 downloads/30 d, 2 likes on 2026-12-10).
+- Release 2.2.0 (`HydraNavigationLayout`, `HydraTransition.slide`, reverse duration/curve): merged on main, CHANGELOG says "unreleased", pubspec still 2.1.0. On OK: bump pubspec to 2.2.0, drop "(unreleased)", tag `v2.2.0` (publish workflow).
+- Further ideas, not built (2026-12-10, ranked): list-detail layout (selected detail becomes a pushed route on phones), `showHydraModal` (sheet on phones, dialog on larger screens), the example's ReflowGrid as `HydraGrid(animate: true)`.
+- Usage is the bigger lever than features (329 downloads/30 d, 2 likes on 2026-12-10); after the release, mention the `flutter_adaptive_scaffold` replacement where its users look (its GitHub issues, r/FlutterDev).
 
 **Needs Igor's accounts**
 - pub.dev, package hydra_test, Admin tab: enable automated publishing from GitHub Actions for repository `igoriuz/hydra` with tag pattern `hydra_test-v{{version}}`. Until then a tag `hydra_test-vX.Y.Z` fails in `.github/workflows/publish_hydra_test.yml`; publishing by hand (`cd hydra_test && flutter pub publish`) works, as this Mac now has pub credentials.

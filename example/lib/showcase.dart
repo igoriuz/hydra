@@ -14,9 +14,6 @@ const _muted = Color(0xFF6B8494);
 const _surface = Color(0xFFF3F7FA);
 const _motion = Duration(milliseconds: 450);
 
-/// The side navigation is shown from here on, the bottom bar below.
-const _navigationFrom = Breakpoint.medium;
-
 /// One accent colour per breakpoint, shared by the page and the demo stage.
 Color breakpointColor(Breakpoint breakpoint) {
   return switch (breakpoint) {
@@ -98,97 +95,21 @@ class _Layout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        // The side navigation only exists from `medium` on and slides in
-        // from the left edge.
-        const HydraVisibility(
-          visibleFrom: _navigationFrom,
-          transition: _slideFromStart,
-          child: _SideNavigation(),
-        ),
-        const Expanded(
-          child: _FinalWidth(
-            child: Column(
-              children: [
-                _Header(),
-                // One to four columns. The cards glide to their new place.
-                Expanded(child: _CreatureGrid()),
-                // Phones and small tablets navigate at the bottom instead.
-                HydraVisibility(
-                  visibleUntil: Breakpoint.small,
-                  transition: HydraTransition.size(
-                    axis: Axis.vertical,
-                    duration: _motion,
-                    curve: Curves.easeInOutCubic,
-                    alignment: Alignment.topCenter,
-                  ),
-                  child: _BottomNavigation(),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+    // The side navigation from `medium` on, the bottom bar below. Both
+    // slide in and out, and the content is never squeezed while they do.
+    return const HydraNavigationLayout(
+      duration: _motion,
+      side: _SideNavigation(),
+      bottom: _BottomNavigation(),
+      body: Column(
+        children: [
+          _Header(),
+          // One to four columns. The cards glide to their new place.
+          Expanded(child: _CreatureGrid()),
+        ],
+      ),
     );
   }
-}
-
-/// Lays the content out at the width it ends up with once the side
-/// navigation has collapsed.
-///
-/// When the window shrinks from desktop to phone width, the navigation still
-/// takes its space while it animates out. Without this the phone layout
-/// would be squeezed into what is left and spring back afterwards. With it
-/// the content keeps its left edge next to the navigation, runs past the
-/// window on the right and follows the navigation as it slides away. Nothing
-/// moves in the first frame.
-class _FinalWidth extends StatelessWidget {
-  const _FinalWidth({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final navigationLeaving = Breakpoint.current(context) < _navigationFrom;
-    final windowWidth = MediaQuery.sizeOf(context).width;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = navigationLeaving
-            ? math.max(constraints.maxWidth, windowWidth)
-            : constraints.maxWidth;
-
-        return ClipRect(
-          child: OverflowBox(
-            alignment: AlignmentDirectional.centerStart,
-            minWidth: width,
-            maxWidth: width,
-            child: child,
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// Slides the side navigation in from the leading edge and back out,
-/// taking its room with it. A custom [HydraTransition]: the built-in
-/// `HydraTransition.size` would cut it off at its trailing edge instead.
-const _slideFromStart = HydraTransition(
-  builder: _slide,
-  duration: _motion,
-  curve: Curves.easeInOutCubic,
-  alignment: AlignmentDirectional.centerStart,
-);
-
-Widget _slide(Widget child, Animation<double> animation) {
-  return SizeTransition(
-    axis: Axis.horizontal,
-    alignment: AlignmentDirectional.centerEnd,
-    sizeFactor: animation,
-    child: child,
-  );
 }
 
 final List<Widget> _cards = [
