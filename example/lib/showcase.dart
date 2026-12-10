@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:example/reflow_grid.dart';
 import 'package:hydra/hydra.dart';
@@ -11,6 +13,9 @@ const _ink = Color(0xFF0B2A3A);
 const _muted = Color(0xFF6B8494);
 const _surface = Color(0xFFF3F7FA);
 const _motion = Duration(milliseconds: 450);
+
+/// The side navigation is shown from here on, the bottom bar below.
+const _navigationFrom = Breakpoint.medium;
 
 /// One accent colour per breakpoint, shared by the page and the demo stage.
 Color breakpointColor(Breakpoint breakpoint) {
@@ -98,42 +103,92 @@ class _Layout extends StatelessWidget {
         // The side navigation only exists from `medium` on and slides in
         // from the left edge.
         const HydraVisibility(
-          visibleFrom: Breakpoint.medium,
-          transition: HydraTransition.size(
-            duration: _motion,
-            curve: Curves.easeInOutCubic,
-            alignment: Alignment.centerLeft,
-          ),
+          visibleFrom: _navigationFrom,
+          transition: _slideFromStart,
           child: _SideNavigation(),
         ),
-        Expanded(
-          child: Column(
-            children: [
-              // The search field fades in once there is room for it.
-              HydraWidget(
-                transition: const HydraTransition.fade(duration: _motion),
-                mini: const _Header(showSearch: false),
-                medium: const _Header(showSearch: true),
-              ),
-              // One to four columns. The cards glide to their new place.
-              const Expanded(child: _CreatureGrid()),
-              // Phones and small tablets navigate at the bottom instead.
-              const HydraVisibility(
-                visibleUntil: Breakpoint.small,
-                transition: HydraTransition.size(
-                  axis: Axis.vertical,
-                  duration: _motion,
-                  curve: Curves.easeInOutCubic,
-                  alignment: Alignment.topCenter,
+        const Expanded(
+          child: _FinalWidth(
+            child: Column(
+              children: [
+                _Header(),
+                // One to four columns. The cards glide to their new place.
+                Expanded(child: _CreatureGrid()),
+                // Phones and small tablets navigate at the bottom instead.
+                HydraVisibility(
+                  visibleUntil: Breakpoint.small,
+                  transition: HydraTransition.size(
+                    axis: Axis.vertical,
+                    duration: _motion,
+                    curve: Curves.easeInOutCubic,
+                    alignment: Alignment.topCenter,
+                  ),
+                  child: _BottomNavigation(),
                 ),
-                child: _BottomNavigation(),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
     );
   }
+}
+
+/// Lays the content out at the width it ends up with once the side
+/// navigation has collapsed.
+///
+/// When the window shrinks from desktop to phone width, the navigation still
+/// takes its space while it animates out. Without this the phone layout
+/// would be squeezed into what is left and spring back afterwards. With it
+/// the content keeps its left edge next to the navigation, runs past the
+/// window on the right and follows the navigation as it slides away. Nothing
+/// moves in the first frame.
+class _FinalWidth extends StatelessWidget {
+  const _FinalWidth({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final navigationLeaving = Breakpoint.current(context) < _navigationFrom;
+    final windowWidth = MediaQuery.sizeOf(context).width;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = navigationLeaving
+            ? math.max(constraints.maxWidth, windowWidth)
+            : constraints.maxWidth;
+
+        return ClipRect(
+          child: OverflowBox(
+            alignment: AlignmentDirectional.centerStart,
+            minWidth: width,
+            maxWidth: width,
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Slides the side navigation in from the leading edge and back out,
+/// taking its room with it. A custom [HydraTransition]: the built-in
+/// `HydraTransition.size` would cut it off at its trailing edge instead.
+const _slideFromStart = HydraTransition(
+  builder: _slide,
+  duration: _motion,
+  curve: Curves.easeInOutCubic,
+  alignment: AlignmentDirectional.centerStart,
+);
+
+Widget _slide(Widget child, Animation<double> animation) {
+  return SizeTransition(
+    axis: Axis.horizontal,
+    alignment: AlignmentDirectional.centerEnd,
+    sizeFactor: animation,
+    child: child,
+  );
 }
 
 final List<Widget> _cards = [
@@ -162,9 +217,11 @@ class _CreatureGrid extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.showSearch});
+  const _Header();
 
-  final bool showSearch;
+  static const double _gap = 14;
+  static const double _badgeWidth = 84;
+  static const double _titleMinimum = 110;
 
   @override
   Widget build(BuildContext context) {
@@ -174,56 +231,134 @@ class _Header extends StatelessWidget {
       duration: _motion,
       curve: Curves.easeInOutCubic,
       padding: EdgeInsets.fromLTRB(inset, 22, inset, 4),
-      child: Row(
-        children: [
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Bestiary',
-                  style: TextStyle(
-                    color: _ink,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.3,
-                    height: 1.1,
-                  ),
+      child: LayoutBuilder(builder: _row),
+    );
+  }
+
+  Widget _row(BuildContext context, BoxConstraints constraints) {
+    // When the window jumps to phone width, the search field still takes
+    // its room for a moment while it collapses. It gives way then, so the
+    // row never overflows and the title keeps a readable minimum.
+    final searchRoom =
+        constraints.maxWidth - _titleMinimum - 2 * _gap - _badgeWidth;
+
+    return Row(
+      children: [
+        // Single lines, so a narrow moment fades the text at the edge
+        // instead of wrapping it and making the header jump in height.
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Bestiary',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.fade,
+                style: TextStyle(
+                  color: _ink,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.3,
+                  height: 1.1,
                 ),
-                SizedBox(height: 2),
-                Text(
-                  'Eight creatures, one widget tree',
-                  style: TextStyle(color: _muted, fontSize: 15),
-                ),
-              ],
+              ),
+              SizedBox(height: 2),
+              Text(
+                'Eight creatures, one widget tree',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.fade,
+                style: TextStyle(color: _muted, fontSize: 15),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: _gap),
+        // A search field where there is room for it, a button on phones.
+        // Only this slot changes, the title stays where it is.
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: math.max(0, searchRoom)),
+          child: const HydraWidget(
+            transition: _collapse,
+            mini: _SearchButton(),
+            medium: _SearchField(),
+          ),
+        ),
+        const SizedBox(width: _gap),
+        const _BreakpointBadge(),
+      ],
+    );
+  }
+}
+
+/// The name of the current breakpoint in its colour.
+class _BreakpointBadge extends StatelessWidget {
+  const _BreakpointBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return HydraBuilder(
+      builder: (context, breakpoint) {
+        // A fixed width, so the row does not shift when the name changes.
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          width: _Header._badgeWidth,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: breakpointColor(breakpoint),
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Text(
+            breakpoint.name,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          if (showSearch) ...[const _SearchField(), const SizedBox(width: 14)],
-          HydraBuilder(
-            builder: (context, breakpoint) {
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: breakpointColor(breakpoint),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
-                  breakpoint.name,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
+        );
+      },
+    );
+  }
+}
+
+/// Fades the old widget out while it collapses to nothing and the new one
+/// grows from nothing, so the title next to it gains or yields its room
+/// gradually. A custom [HydraTransition] built from Flutter's transitions.
+const _collapse = HydraTransition(
+  builder: _fadeAndSize,
+  duration: _motion,
+  curve: Curves.easeInOutCubic,
+  alignment: AlignmentDirectional.centerEnd,
+);
+
+Widget _fadeAndSize(Widget child, Animation<double> animation) {
+  return FadeTransition(
+    opacity: animation,
+    child: SizeTransition(
+      axis: Axis.horizontal,
+      sizeFactor: animation,
+      child: child,
+    ),
+  );
+}
+
+class _SearchButton extends StatelessWidget {
+  const _SearchButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0xFFDCE6EC)),
       ),
+      child: const Icon(Icons.search, color: _muted, size: 22),
     );
   }
 }
@@ -231,26 +366,42 @@ class _Header extends StatelessWidget {
 class _SearchField extends StatelessWidget {
   const _SearchField();
 
+  static const double _width = 250;
+  static const double _padding = 14;
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 250,
+      width: _width,
       height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: _padding),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(99),
         border: Border.all(color: const Color(0xFFDCE6EC)),
       ),
-      child: const Row(
-        children: [
-          Icon(Icons.search, color: _muted, size: 22),
-          SizedBox(width: 8),
-          Text(
-            'Search creatures',
-            style: TextStyle(color: _muted, fontSize: 15),
-          ),
-        ],
+      // When the header has to squeeze the field, its content is cut off
+      // at the edge instead of being squeezed below the icon's size.
+      child: const OverflowBox(
+        alignment: AlignmentDirectional.centerStart,
+        minWidth: 0,
+        maxWidth: _width - 2 * _padding,
+        child: Row(
+          children: [
+            Icon(Icons.search, color: _muted, size: 22),
+            SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                'Search creatures',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.fade,
+                style: TextStyle(color: _muted, fontSize: 15),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

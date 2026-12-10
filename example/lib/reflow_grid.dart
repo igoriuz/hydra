@@ -61,20 +61,21 @@ class _ReflowGridState extends State<ReflowGrid>
     duration: const Duration(milliseconds: 450),
     value: 1,
   );
-  late GridSpec _from = widget.spec;
   late GridSpec _to = widget.spec;
 
-  /// Where the children were when a running animation was interrupted.
-  /// The next one starts there instead of at the layout of [_from].
-  List<Rect>? _interruptedAt;
+  /// Where the children were painted when the spec changed. The animation
+  /// starts there, so no child jumps: not when a running animation is
+  /// interrupted, and not when the window jumped to a different width.
+  List<Rect> _start = const [];
+
+  /// Where the children were painted last.
   List<Rect> _current = const [];
 
   @override
   void didUpdateWidget(ReflowGrid oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.spec != _to) {
-      _interruptedAt = _controller.isAnimating ? _current : null;
-      _from = _to;
+      _start = _current;
       _to = widget.spec;
       _controller.forward(from: 0);
     }
@@ -96,18 +97,13 @@ class _ReflowGridState extends State<ReflowGrid>
           animation: _controller,
           builder: (context, _) {
             final t = Curves.easeInOutCubic.transform(_controller.value);
-            // Both layouts use the current width, so resizing within a
+            // The target uses the current width, so resizing within a
             // breakpoint follows the window without any lag.
-            final interruptedAt = _interruptedAt;
             final rects = [
               for (var i = 0; i < widget.children.length; i++)
-                Rect.lerp(
-                  interruptedAt != null && i < interruptedAt.length
-                      ? interruptedAt[i]
-                      : _from.rectOf(i, width),
-                  _to.rectOf(i, width),
-                  t,
-                )!,
+                i < _start.length
+                    ? Rect.lerp(_start[i], _to.rectOf(i, width), t)!
+                    : _to.rectOf(i, width),
             ];
             _current = rects;
             final height = rects.isEmpty ? 0.0 : rects.last.bottom;
