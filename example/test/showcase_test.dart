@@ -33,6 +33,8 @@ void main() {
     for (final (from, to) in [
       (1320.0, 390.0),
       (1320.0, 360.0),
+      (1000.0, 320.0),
+      (1000.0, 300.0),
       (740.0, 390.0),
     ]) {
       testWidgets('in one step from $from to $to does not overflow', (
@@ -48,12 +50,37 @@ void main() {
       });
     }
 
+    for (final (from, to) in [
+      (1320.0, 390.0),
+      (1000.0, 700.0),
+      (902.0, 898.0),
+    ]) {
+      testWidgets('from $from to $to moves the title without a jump', (
+        tester,
+      ) async {
+        await _pumpShowcase(tester, from);
+        // The subtitle: at `large` the navigation is labelled 'Bestiary' too.
+        final title = find.text('Eight creatures, one widget tree');
+        var left = tester.getTopLeft(title).dx;
+
+        await _resize(
+          tester,
+          to,
+          everyFrame: () {
+            final next = tester.getTopLeft(title).dx;
+            expect((next - left).abs(), lessThan(40));
+            left = next;
+          },
+        );
+      });
+    }
+
     testWidgets('keeps one title of constant height', (tester) async {
-      await _pumpShowcase(tester, 740);
+      await _pumpShowcase(tester, 1000);
       final title = find.text('Bestiary');
       final height = tester.getSize(title).height;
 
-      for (final width in [620.0, 580.0, 520.0, 460.0, 390.0]) {
+      for (final width in [880.0, 740.0, 620.0, 580.0, 520.0, 460.0, 390.0]) {
         await _resize(
           tester,
           width,

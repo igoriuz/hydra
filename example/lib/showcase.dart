@@ -140,7 +140,9 @@ class _Layout extends StatelessWidget {
 /// When the window shrinks from desktop to phone width, the navigation still
 /// takes its space while it animates out. Without this the phone layout
 /// would be squeezed into what is left and spring back afterwards. With it
-/// the content is already in its final place and the navigation slides off.
+/// the content keeps its left edge next to the navigation, runs past the
+/// window on the right and follows the navigation as it slides away. Nothing
+/// moves in the first frame.
 class _FinalWidth extends StatelessWidget {
   const _FinalWidth({required this.child});
 
@@ -159,7 +161,7 @@ class _FinalWidth extends StatelessWidget {
 
         return ClipRect(
           child: OverflowBox(
-            alignment: AlignmentDirectional.centerEnd,
+            alignment: AlignmentDirectional.centerStart,
             minWidth: width,
             maxWidth: width,
             child: child,
@@ -284,31 +286,40 @@ class _Header extends StatelessWidget {
           ),
         ),
         const SizedBox(width: _gap),
-        HydraBuilder(
-          builder: (context, breakpoint) {
-            // A fixed width, so the row does not shift when the name
-            // changes.
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              width: _badgeWidth,
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(
-                color: breakpointColor(breakpoint),
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: Text(
-                breakpoint.name,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            );
-          },
-        ),
+        const _BreakpointBadge(),
       ],
+    );
+  }
+}
+
+/// The name of the current breakpoint in its colour.
+class _BreakpointBadge extends StatelessWidget {
+  const _BreakpointBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return HydraBuilder(
+      builder: (context, breakpoint) {
+        // A fixed width, so the row does not shift when the name changes.
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          width: _Header._badgeWidth,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: breakpointColor(breakpoint),
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Text(
+            breakpoint.name,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -320,7 +331,7 @@ const _collapse = HydraTransition(
   builder: _fadeAndSize,
   duration: _motion,
   curve: Curves.easeInOutCubic,
-  alignment: Alignment.centerRight,
+  alignment: AlignmentDirectional.centerEnd,
 );
 
 Widget _fadeAndSize(Widget child, Animation<double> animation) {
@@ -355,31 +366,42 @@ class _SearchButton extends StatelessWidget {
 class _SearchField extends StatelessWidget {
   const _SearchField();
 
+  static const double _width = 250;
+  static const double _padding = 14;
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 250,
+      width: _width,
       height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: _padding),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(99),
         border: Border.all(color: const Color(0xFFDCE6EC)),
       ),
-      child: const Row(
-        children: [
-          Icon(Icons.search, color: _muted, size: 22),
-          SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              'Search creatures',
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.fade,
-              style: TextStyle(color: _muted, fontSize: 15),
+      // When the header has to squeeze the field, its content is cut off
+      // at the edge instead of being squeezed below the icon's size.
+      child: const OverflowBox(
+        alignment: AlignmentDirectional.centerStart,
+        minWidth: 0,
+        maxWidth: _width - 2 * _padding,
+        child: Row(
+          children: [
+            Icon(Icons.search, color: _muted, size: 22),
+            SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                'Search creatures',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.fade,
+                style: TextStyle(color: _muted, fontSize: 15),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
