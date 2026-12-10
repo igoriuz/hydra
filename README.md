@@ -87,9 +87,10 @@ const HydraWidget(
 | `HydraTransition.fade()` | Cross-fades the old and the new widget |
 | `HydraTransition.scale()` | Fades and scales the new widget in |
 | `HydraTransition.size()` | Collapses the old widget and expands the new one along an axis |
+| `HydraTransition.slide()` | Slides the new widget in from an edge (`HydraEdge.start`, `end`, `top`, `bottom`) while it takes its room, the old one back out |
 | `HydraTransition(builder: ...)` | Your own `AnimatedSwitcher` transition builder |
 
-All of them take a `duration` (300 ms by default), a `curve` and an `alignment` for variants of different size. The same transitions work on [`HydraVisibility`](#visibility).
+All of them take a `duration` (300 ms by default), a `curve` and an `alignment` for variants of different size. `reverseDuration` and `reverseCurve` set the outgoing widget apart, e.g. to make room faster than the new widget arrives. The same transitions work on [`HydraVisibility`](#visibility).
 
 ## Responsive Values
 
@@ -178,7 +179,7 @@ With a `transition` the child animates in and out, and the layout around it make
 ```dart
 HydraVisibility(
   visibleFrom: Breakpoint.medium,
-  transition: const HydraTransition.size(alignment: Alignment.centerLeft),
+  transition: const HydraTransition.slide(from: HydraEdge.start),
   child: const SideNavigation(),
 )
 ```
