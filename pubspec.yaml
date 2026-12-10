@@ -1,6 +1,6 @@
 name: hydra
 description: Responsive and adaptive Flutter layouts with breakpoints. Swap widgets, values, grids and visibility per screen size, animated, with zero dependencies.
-version: 2.1.0
+version: 2.2.0
 homepage: https://github.com/igoriuz/hydra
 issue_tracker: https://github.com/igoriuz/hydra/issues
 repository: https://github.com/igoriuz/hydra

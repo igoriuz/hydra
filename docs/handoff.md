@@ -1,11 +1,10 @@
 # Hydra handoff
 
-State as of 2026-12-10. hydra 2.1.0 (tag `v2.1.0`, via the publish workflow) and hydra_test 0.1.0 (first version, published by hand) are **published** on pub.dev.
+State as of 2026-12-10. hydra 2.2.0 (tag `v2.2.0`, via the publish workflow; adds `HydraNavigationLayout` and `HydraTransition.slide`) and hydra_test 0.1.0 (first version, published by hand) are **published** on pub.dev.
 
 ## Open points
 
 **Igor decides**
-- Release 2.2.0 (`HydraNavigationLayout`, `HydraTransition.slide`, reverse duration/curve): merged on main, CHANGELOG says "unreleased", pubspec still 2.1.0. On OK: bump pubspec to 2.2.0, drop "(unreleased)", tag `v2.2.0` (publish workflow).
 - Further ideas, not built (2026-12-10, ranked): list-detail layout (selected detail becomes a pushed route on phones), `showHydraModal` (sheet on phones, dialog on larger screens), the example's ReflowGrid as `HydraGrid(animate: true)`.
 - Usage is the bigger lever than features (329 downloads/30 d, 2 likes on 2026-12-10); after the release, mention the `flutter_adaptive_scaffold` replacement where its users look (its GitHub issues, r/FlutterDev).
 

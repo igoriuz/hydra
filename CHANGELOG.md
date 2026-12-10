@@ -1,4 +1,4 @@
-# 2.2.0 (unreleased)
+# 2.2.0
 
 * Added `HydraNavigationLayout`: a bottom navigation on small screens, a side navigation on larger ones, sliding between them. The body keeps its state and, while the side navigation leaves, already has its final width instead of being squeezed. Takes any navigation widgets, so Hydra keeps zero dependencies
 * Added `HydraTransition.slide()` and `HydraEdge`: the widget slides in from an edge while it takes its room, and back out, instead of being cut off like with `HydraTransition.size()`
