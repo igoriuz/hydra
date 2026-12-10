@@ -1,3 +1,8 @@
+# 2.2.0 (unreleased)
+
+* Added `HydraTransition.slide()` and `HydraEdge`: the widget slides in from an edge while it takes its room, and back out, instead of being cut off like with `HydraTransition.size()`
+* `HydraTransition` takes a `reverseDuration` and a `reverseCurve` for the outgoing widget
+
 # 2.1.0
 
 * `HydraWidget` and `HydraValue` have `const` constructors. Without any alternative they now fail an assertion in debug builds instead of throwing `HydraNoWidgetException` / `HydraNoValueException` from the constructor; in release builds resolving throws `HydraNoValueException`
